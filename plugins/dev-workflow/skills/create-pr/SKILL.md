@@ -24,25 +24,33 @@ If `blueprint.json` does not exist, auto-detect by scanning the project structur
 
 - `{issue}` -- GitHub issue number to link (optional). If not provided, attempt to extract from the branch name.
 
+## Base Branch
+
+Stacked branches (created with `/start-work --base`) PR into their parent, not `main`. Resolve the base first and use it everywhere below where `main` appears:
+
+```bash
+BASE=$("${CLAUDE_PLUGIN_ROOT}/scripts/stack-base.sh")   # parent branch, or main
+```
+
 ## Prerequisites
 
 - You must be on a feature branch (not main)
 - All changes should be committed (warn if working tree is dirty)
-- Branch should have at least one commit ahead of main
+- Branch should have at least one commit ahead of `$BASE`
 
 ## Process
 
 1. **Gather context:**
    - `git status` -- check for uncommitted changes, warn if dirty.
-   - `git log origin/main..HEAD --oneline` -- list all commits on this branch.
-   - `git diff origin/main...HEAD --stat` -- summary of changed files.
+   - `git log origin/$BASE..HEAD --oneline` -- list all commits on this branch.
+   - `git diff origin/$BASE...HEAD --stat` -- summary of changed files.
    - Extract issue number from branch name or argument.
 
 2. **Analyze changes:**
    - Identify which layers were modified (Domain, Application, Infrastructure, Host, Frontend, Tests).
    - Detect affected services by checking paths against known service directories:
      ```bash
-     git diff origin/main...HEAD --name-only | sed -nE 's#^src/([^/]+)/.*#\1#p' | sort -u
+     git diff origin/$BASE...HEAD --name-only | sed -nE 's#^src/([^/]+)/.*#\1#p' | sort -u
      ```
    - Detect what was added vs changed vs removed from the diff stat.
    - Check if documentation may need updating (new endpoints, entities, or events).
@@ -90,14 +98,14 @@ Generated with [Claude Code](https://claude.com/claude-code)
 git push -u origin HEAD
 
 # Create the PR (gh infers owner/repo from the git remote)
-gh pr create --title "{title}" --body "{body}" --base main
+gh pr create --title "{title}" --body "{body}" --base "$BASE"
 ```
 
 If the GitHub MCP server is available in this session, you may use `mcp__github-mcp-server__create_pull_request` instead -- it returns typed JSON without output parsing.
 
 ## Error Handling
 
-- **No commits ahead of main:** Warn the user -- there's nothing to PR.
+- **No commits ahead of the base:** Warn the user -- there's nothing to PR.
 - **Push fails (no upstream):** Use `git push -u origin HEAD` to set the upstream.
 - **PR already exists:** Check with `gh pr list --head {branch}` and report the existing PR URL instead of creating a duplicate.
 
