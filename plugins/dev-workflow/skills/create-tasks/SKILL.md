@@ -195,6 +195,13 @@ Generated with [Claude Code](https://claude.com/claude-code)
 gh issue edit {epic-number} --body "{updated body with - [ ] #{taskN} -- {title} links}"
 ```
 
+**Link each task as a sub-issue of the epic, in implementation order** (Domain first, tests last, as planned). GitHub then shows progress on the epic, and `/dev-workflow:run-epic` works through the sub-issues in this order, stacking each task's branch on the one before:
+
+```bash
+ID=$(gh api "repos/{owner}/{repo}/issues/{taskN}" --jq .id)   # the issue's id, not its number
+gh api -X POST "repos/{owner}/{repo}/issues/{epic-number}/sub_issues" -F sub_issue_id="$ID"
+```
+
 If the GitHub MCP server is available in this session, you may use the equivalent `mcp__github-mcp-server__create_issue` / `update_issue` tools instead -- they return typed JSON without output parsing.
 
 ## Label Mapping
@@ -264,8 +271,8 @@ Run `/start-work #{number}` to begin implementation.
 | 2 | #{n2} | {title2} | {labels} |
 
 ## Next Steps
-1. Run `/start-work #{first-task}` to begin implementation
-2. Close tasks as completed; epic tracks overall progress
+- Run `/run-epic {epic-number}` to work through every task unattended, one stacked PR per task
+- Or run `/start-work #{first-task}` to take the tasks one at a time
 ```
 
 ## Error Handling
