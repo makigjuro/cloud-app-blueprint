@@ -6,6 +6,8 @@ After a release, run `/plugin marketplace update cloud-app-blueprint`, then upda
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
 ### Added
 - `/dev-workflow:run-epic <epic>`: works through an epic's task sub-issues in order, unattended. Each task gets a branch stacked on the previous task's branch and a PR into it, so later tasks build on earlier ones and each PR shows only its own diff. A new Stop hook (`scripts/epic-run.sh`) keeps the session going until every task has a PR; it holds only the session that started the run, can be paused when a task needs the user, and lets the session stop after 8 continuations without progress. `--restack` rebases the remaining stack onto `main` after the bottom PR is merged. Claude never merges the stack.
 - `/dev-workflow:start-work --base <branch>` stacks a branch on another feature branch and records the parent (`branch.<name>.stackParent`). `/complete-task`, `/create-pr` and `/cloud-infra:complete-infra` read it (`scripts/stack-base.sh`) to diff against, review against and open the PR into the parent, falling back to `main` once the parent is merged.
@@ -94,7 +96,8 @@ Found by deploying the starter to a real Azure subscription. It now deploys end 
 - Initial marketplace with four plugins: `dotnet-architect`, `react-developer`, `cloud-infra`, `dev-workflow`.
 - Reference architecture docs, `cloudstack.json` schema and template, hooks for formatting, pre-commit lint and secret scanning.
 
-[Unreleased]: https://github.com/makigjuro/cloud-app-blueprint/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/makigjuro/cloud-app-blueprint/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/makigjuro/cloud-app-blueprint/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/makigjuro/cloud-app-blueprint/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/makigjuro/cloud-app-blueprint/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/makigjuro/cloud-app-blueprint/compare/v0.1.0...v0.2.0
