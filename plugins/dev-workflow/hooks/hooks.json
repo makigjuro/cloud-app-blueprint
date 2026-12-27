@@ -17,6 +17,13 @@
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/format-on-save.sh\"" }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/epic-run.sh\" hook" }
+        ]
+      }
     ]
   }
 }
