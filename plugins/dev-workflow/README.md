@@ -13,6 +13,7 @@
 | Plan | `/dev-workflow:prd` (full requirements), `/dev-workflow:plan-feature` (lighter breakdown), `/dev-workflow:create-tasks` (GitHub issues: single or epic + tasks) |
 | Build | `/dev-workflow:start-work 42` branches from the issue and starts implementing |
 | Verify | `/dev-workflow:run-tests` (only affected test projects), `/dev-workflow:lint`, `/dev-workflow:run-local` (Aspire or Docker Compose) |
+| Epic | `/dev-workflow:run-epic 40` works through every task of an epic unattended, each on a branch stacked on the previous one with its own PR; a Stop hook keeps the session going until every task has a PR |
 | Ship | `/dev-workflow:complete-task` builds, lints, tests, runs parallel review agents, fixes issues (max 3 rounds) and opens the PR |
 | Support | `/dev-workflow:code-review`, `/dev-workflow:task-check`, `/dev-workflow:create-pr`, `/dev-workflow:docs`, `/dev-workflow:diagnose`, `/dev-workflow:init`, `/dev-workflow:doctor` (checks prerequisites), `/dev-workflow:new-project` (new repo from the starter) |
 

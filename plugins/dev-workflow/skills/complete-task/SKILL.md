@@ -73,18 +73,21 @@ Run the shared pre-flight script:
 
 ```bash
 source ${CLAUDE_PLUGIN_ROOT}/scripts/preflight.sh
+BASE=$("${CLAUDE_PLUGIN_ROOT}/scripts/stack-base.sh")   # parent branch for a stacked branch, else main
 ```
+
+Every `origin/main` below means `origin/$BASE`: a stacked branch (from `/start-work --base`) is checked and reviewed against its parent, so the gates and reviewers see only this task's diff.
 
 If pre-flight fails, STOP and report the issue.
 
 **Change Detection -- run immediately after pre-flight:**
 
-If `VALIDATOR_MCP` is configured, call `mcp__{VALIDATOR_MCP}__detect_changes` instead of the bash below — one call returns all flags as structured JSON (`hasBackend`, `hasFrontend`, `hasInfra`, `hasEndpoints`, `hasEntities`, `hasEvents`).
+If `VALIDATOR_MCP` is configured and `BASE` is `main`, call `mcp__{VALIDATOR_MCP}__detect_changes` instead of the bash below — one call returns all flags as structured JSON (`hasBackend`, `hasFrontend`, `hasInfra`, `hasEndpoints`, `hasEntities`, `hasEvents`).
 
 Otherwise, detect what changed using git diff against the base branch. The change detection flags should use paths from blueprint.json when available.
 
 ```bash
-CHANGED=$(git diff origin/main...HEAD --name-only)
+CHANGED=$(git diff origin/$BASE...HEAD --name-only)
 
 # Use paths from blueprint.json -- these are the defaults
 SRC_PATH="src/"           # directory containing backend code
@@ -207,7 +210,7 @@ const FINDINGS = { type: 'object', required: ['pass', 'findings'], properties: {
       file: { type: 'string' }, line: { type: 'integer' }, summary: { type: 'string' } } } } } }
 const VERDICT = { type: 'object', required: ['isReal'], properties: {
   isReal: { type: 'boolean' }, reason: { type: 'string' } } }
-// args = { base: 'origin/main', reviewers: [{ agentType: 'dotnet-architect:reviewer', prompt: '...' }, ...] }
+// args = { base: `origin/${BASE}`, reviewers: [{ agentType: 'dotnet-architect:reviewer', prompt: '...' }, ...] }
 // built from the change flags. A reviewer may carry its own `schema` (the verifier passes a criteria schema). Reviewers only read, so they share the working tree (no worktree isolation).
 const results = await pipeline(
   args.reviewers,
@@ -228,7 +231,7 @@ Only confirmed findings enter the Phase 5 fix loop; suggestions are reported as 
 
 **Always launch:**
 
-1. **`dotnet-architect:reviewer`** (run_in_background: true) -- Code review for security, architecture, and quality issues. The agent should review `git diff origin/main...HEAD` and return a structured report with Critical/Warning/Suggestion categories and a PASS/FAIL summary.
+1. **`dotnet-architect:reviewer`** (run_in_background: true) -- Code review for security, architecture, and quality issues. The agent should review `git diff origin/$BASE...HEAD` and return a structured report with Critical/Warning/Suggestion categories and a PASS/FAIL summary.
 
 2. **`dev-workflow:verifier`** (run_in_background: true) -- QA verification that implementation matches the GitHub issue acceptance criteria. The agent should fetch the issue via `gh issue view`, compare against the diff, and return MET/UNMET/PARTIAL status for each criterion with a PASS/FAIL summary.
 
@@ -238,7 +241,7 @@ Only confirmed findings enter the Phase 5 fix loop; suggestions are reported as 
 
 4. **`cloud-infra:infra-reviewer`** (run_in_background: true) -- Only if `HAS_INFRA`. Dedicated Terraform/Container Apps/Helm/CI review.
 
-5. **`react-developer:frontend-reviewer`** (run_in_background: true) -- Only if `HAS_FRONTEND`. Frontend review for accessibility, performance, React patterns, and security; review `git diff origin/main...HEAD -- ${FRONTEND_PATH}`.
+5. **`react-developer:frontend-reviewer`** (run_in_background: true) -- Only if `HAS_FRONTEND`. Frontend review for accessibility, performance, React patterns, and security; review `git diff origin/$BASE...HEAD -- ${FRONTEND_PATH}`.
 
 While agents run in the background, begin preparing the PR description (title, summary of changes, test plan). You will be notified as each agent completes -- do not poll or sleep. Once all agents have reported back, proceed to Phase 5.
 
@@ -251,7 +254,7 @@ Collect results from all agents.
 
 **If ANY issues found:**
 1. Display the issues to the user, grouped by agent
-2. Ask: "Fix these issues automatically? (max 3 iterations)"
+2. Ask: "Fix these issues automatically? (max 3 iterations)" -- skip the question during a `/run-epic` run, where the person asked for unattended work
 3. If yes, fix the issues
 4. Re-run only affected tracks -- determine which tracks to re-run based on which files the fix touched:
    - Fix touched `${SRC_PATH}` -> re-run backend build, backend lint+tests

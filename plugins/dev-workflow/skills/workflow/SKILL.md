@@ -59,6 +59,10 @@ Create a feature branch from latest main:
 - Always start from a clean working tree
 - Print acceptance criteria as a reminder
 
+### Whole epic at once (`/run-epic {epic-number}`)
+
+When the goal is an epic, `/run-epic` replaces steps 4-7 for every task: it takes the epic's sub-issues in order, branches each from the previous task's branch (`/start-work --base`), implements it, runs `/complete-task` (whose PR then targets that parent branch), and goes straight on to the next task. A Stop hook keeps the session working until every task has a PR. The person reviews and merges the stack bottom-up, and `/run-epic --restack` rebases the rest onto `main` after each merge.
+
 ## 5. Implement
 
 Follow the layer order appropriate for your architecture. For hexagonal/.NET projects: Domain -> Application -> Infrastructure -> Endpoints -> Frontend -> Tests.
@@ -227,7 +231,8 @@ When something goes wrong:
 | `/prd` | Generate PRD through discovery |
 | `/plan-feature` | Break feature into tasks (simple features) |
 | `/create-tasks` | Create GitHub issues (auto: single or epic + tasks) |
-| `/start-work N` | Create feature branch |
+| `/start-work N` | Create feature branch (`--base` to stack) |
+| `/run-epic N` | Every task of an epic, one stacked PR each |
 | `/add-entity` | Scaffold domain entity |
 | `/add-command` | Scaffold CQRS command |
 | `/add-query` | Scaffold CQRS query |

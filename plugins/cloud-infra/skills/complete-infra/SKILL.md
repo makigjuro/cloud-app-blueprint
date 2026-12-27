@@ -67,7 +67,11 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 ISSUE=$(echo "$BRANCH" | grep -oE '/[0-9]+' | tr -d '/' || true)
+# a stacked branch (from /dev-workflow:start-work --base) is reviewed against its parent
+BASE=$(git config --get "branch.$BRANCH.stackParent" || true)
+if [ -z "$BASE" ] || ! git ls-remote --exit-code --heads origin "$BASE" >/dev/null 2>&1; then BASE=main; fi
 echo "Branch: $BRANCH"
+echo "Base:   $BASE"
 echo "Issue:  ${ISSUE:-<none>}"
 ```
 
@@ -115,7 +119,7 @@ If any lint or scan track fails, STOP and report. Treat `trivy` missing as a FAI
 
 Launch the review agent (it only reads, so no worktree isolation is needed):
 
-**Agent: `cloud-infra:infra-reviewer`** — Dedicated Terraform/Container Apps/Helm/CI review using the `infra-reviewer` agent definition. Reviews `git diff origin/main...HEAD -- {TF_PARENT}/ {CHARTS_PATH}/ .github/workflows/` and returns APPROVED / CHANGES REQUESTED / BLOCKED with findings covering security, naming, resource limits, and CI best practices.
+**Agent: `cloud-infra:infra-reviewer`** — Dedicated Terraform/Container Apps/Helm/CI review using the `infra-reviewer` agent definition. Reviews `git diff origin/$BASE...HEAD -- {TF_PARENT}/ {CHARTS_PATH}/ .github/workflows/` and returns APPROVED / CHANGES REQUESTED / BLOCKED with findings covering security, naming, resource limits, and CI best practices.
 
 ### Phase 3: Evaluate
 

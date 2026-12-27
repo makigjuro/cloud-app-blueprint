@@ -3,7 +3,7 @@ name: start-work
 description: Create a feature branch from a GitHub issue and set up the working context. Use whenever starting implementation on a new issue -- creates the branch, fetches requirements, and begins building automatically.
 allowed-tools: Bash, Read, mcp__github-mcp-server__get_issue
 user-invocable: true
-argument-hint: "{issue-number}"
+argument-hint: "{issue-number} [--base {parent-branch}]"
 ---
 
 # Start Work
@@ -13,12 +13,13 @@ Create a feature branch from a GitHub issue and prepare the working context.
 ## Arguments
 
 - `{issue}` -- GitHub issue number (required). Pass as argument: `/start-work 42`
+- `--base {parent-branch}` -- stack the new branch on another feature branch instead of `main` (used by `/run-epic`, where each task builds on the previous task's branch). Default: `main`.
 
 ## Process
 
 1. **Fetch issue details** -- Read the issue title and body to understand the scope.
 2. **Ensure clean working tree** -- Check `git status` for uncommitted changes. Warn the user if the tree is dirty.
-3. **Pull latest main** -- Ensure the branch starts from the latest main.
+3. **Pull the latest base** -- Ensure the branch starts from the latest `main`, or from the latest `--base` branch.
 4. **Create and checkout branch** -- Use the naming convention below.
 5. **Report** -- Show the branch name and a summary of the issue tasks.
 
@@ -53,6 +54,16 @@ git fetch origin main
 git checkout -b {branch-name} origin/main
 ```
 
+With `--base {parent}`, branch from the parent instead and record it, so `/complete-task` and `/create-pr` diff against it and open the PR into it (they read it through `scripts/stack-base.sh`):
+
+```bash
+git fetch origin {parent}
+git checkout -b {branch-name} origin/{parent}
+git config branch.{branch-name}.stackParent {parent}
+```
+
+The parent must already be pushed; if `origin/{parent}` doesn't exist, push it first.
+
 ## After Starting -- Automatic Implementation
 
 Once the branch is created, continue into implementation:
@@ -71,7 +82,7 @@ After branch creation, report:
 ```
 ## Ready to Work
 
-- Branch: `{branch-name}`
+- Branch: `{branch-name}` (base: `{main or parent}`)
 - Issue: #{issue} -- {title}
 - Labels: {labels}
 

@@ -6,6 +6,11 @@ After a release, run `/plugin marketplace update cloud-app-blueprint`, then upda
 
 ## [Unreleased]
 
+### Added
+- `/dev-workflow:run-epic <epic>`: works through an epic's task sub-issues in order, unattended. Each task gets a branch stacked on the previous task's branch and a PR into it, so later tasks build on earlier ones and each PR shows only its own diff. A new Stop hook (`scripts/epic-run.sh`) keeps the session going until every task has a PR; it holds only the session that started the run, can be paused when a task needs the user, and lets the session stop after 8 continuations without progress. `--restack` rebases the remaining stack onto `main` after the bottom PR is merged. Claude never merges the stack.
+- `/dev-workflow:start-work --base <branch>` stacks a branch on another feature branch and records the parent (`branch.<name>.stackParent`). `/complete-task`, `/create-pr` and `/cloud-infra:complete-infra` read it (`scripts/stack-base.sh`) to diff against, review against and open the PR into the parent, falling back to `main` once the parent is merged.
+- `/dev-workflow:create-tasks` links each task to its epic as a GitHub sub-issue, in implementation order.
+
 ### Fixed
 Found by deploying the starter to a real Azure subscription. It now deploys end to end: platform, migration job, Orders and gateway revisions healthy, smoke test passing.
 - First apply of a new environment: units whose dependencies don't exist yet were planned with mock outputs, and applying those saved plans failed with 404s. `/cloud-infra:infra-apply` and the infra README now apply in waves, with a fresh plan per wave, and refuse plans that contain mock values. `/cloud-infra:deploy` and the CI rollout plan the gateway again after the services it routes to exist.
